@@ -44,7 +44,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
     @Override
     @Transactional
     public ApiResponse<AuthenticationResponse> register(RegisterRequest registerRequest) {
-        log.info("Register request: {}", registerRequest);
+        log.info("Register request with email: {}", registerRequest.email());
         if (!registerRequest.password().equals(registerRequest.confirmPassword())) {
             throw new PasswordMismatchException("Password and confirm password do not match.", "PASSWORD_MISMATCH");
         }
