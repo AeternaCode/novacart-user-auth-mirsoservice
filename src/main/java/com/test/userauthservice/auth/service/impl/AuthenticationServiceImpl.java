@@ -4,11 +4,13 @@ import com.test.userauthservice.auth.dto.request.LoginRequest;
 import com.test.userauthservice.auth.dto.request.RefreshTokenRequest;
 import com.test.userauthservice.auth.dto.request.RegisterRequest;
 import com.test.userauthservice.auth.dto.response.AuthenticationResponse;
+import com.test.userauthservice.auth.dto.response.RegistrationResponse;
 import com.test.userauthservice.auth.entity.RefreshToken;
 import com.test.userauthservice.auth.mapper.AuthenticationMapper;
 import com.test.userauthservice.auth.security.CustomUserDetails;
 import com.test.userauthservice.auth.service.IAuthentication;
 import com.test.userauthservice.common.dto.ApiResponse;
+import com.test.userauthservice.common.exception.custom_exception.EmailNotVerifiedException;
 import com.test.userauthservice.common.exception.custom_exception.InvalidTokenException;
 import com.test.userauthservice.common.exception.custom_exception.PasswordMismatchException;
 import com.test.userauthservice.common.exception.custom_exception.ResourceNotFoundException;
@@ -43,8 +45,8 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
     @Override
     @Transactional
-    public ApiResponse<AuthenticationResponse> register(RegisterRequest registerRequest) {
-        log.info("Register request: {}", registerRequest);
+    public ApiResponse<RegistrationResponse> register(RegisterRequest registerRequest) {
+        log.info("Register request with email: {}", registerRequest.email());
         if (!registerRequest.password().equals(registerRequest.confirmPassword())) {
             throw new PasswordMismatchException("Password and confirm password do not match.", "PASSWORD_MISMATCH");
         }
@@ -62,13 +64,9 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
         Users savedUser = internalUserService.createUserForAuthentication(user);
 
-        String accessToken = jwtService.generateAccessToken(savedUser);
-
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(savedUser);
-
-        return ApiResponse.<AuthenticationResponse>builder()
-                .data(buildAuthenticationResponse(savedUser, accessToken, refreshToken.getToken()))
-                .message("User registered successfully.")
+        return ApiResponse.<RegistrationResponse>builder()
+                .data(new RegistrationResponse(savedUser.getEmailVerified(), AuthenticationMapper.toUserSummary(savedUser)))
+                .message("User registered successfully. Email verification pending")
                 .success(true)
                 .build();
     }
@@ -83,14 +81,21 @@ public class AuthenticationServiceImpl implements IAuthentication {
                 ));
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Users user = customUserDetails != null ? customUserDetails.getUser() : null;
-        String accessToken = jwtService.generateAccessToken(user);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
-        AuthenticationResponse response = buildAuthenticationResponse(user, accessToken, refreshToken.getToken());
-        return ApiResponse.<AuthenticationResponse>builder()
-                .data(response)
-                .message("Login successful.")
-                .success(true)
-                .build();
+
+        if (user != null ) {
+            if (!user.getEmailVerified()) {
+                throw new EmailNotVerifiedException("Email not verified", "EMAIL_NOT_VERIFIED");
+            }
+            String accessToken = jwtService.generateAccessToken(user);
+            RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
+            AuthenticationResponse response = buildAuthenticationResponse(user, accessToken, refreshToken.getToken());
+            return ApiResponse.<AuthenticationResponse>builder()
+                    .data(response)
+                    .message("Login successful.")
+                    .success(true)
+                    .build();
+        }
+        throw new ResourceNotFoundException("User not found", "USER_NOT_FOUND");
     }
 
     private AuthenticationResponse buildAuthenticationResponse(Users savedUser, String accessToken, String refreshToken) {
