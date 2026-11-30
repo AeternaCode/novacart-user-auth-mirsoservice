@@ -4,6 +4,7 @@ import com.test.userauthservice.auth.dto.request.LoginRequest;
 import com.test.userauthservice.auth.dto.request.RefreshTokenRequest;
 import com.test.userauthservice.auth.dto.request.RegisterRequest;
 import com.test.userauthservice.auth.dto.response.AuthenticationResponse;
+import com.test.userauthservice.auth.dto.response.RegistrationResponse;
 import com.test.userauthservice.auth.entity.RefreshToken;
 import com.test.userauthservice.auth.mapper.AuthenticationMapper;
 import com.test.userauthservice.auth.security.CustomUserDetails;
@@ -43,7 +44,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
     @Override
     @Transactional
-    public ApiResponse<AuthenticationResponse> register(RegisterRequest registerRequest) {
+    public ApiResponse<RegistrationResponse> register(RegisterRequest registerRequest) {
         log.info("Register request with email: {}", registerRequest.email());
         if (!registerRequest.password().equals(registerRequest.confirmPassword())) {
             throw new PasswordMismatchException("Password and confirm password do not match.", "PASSWORD_MISMATCH");
@@ -62,13 +63,9 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
         Users savedUser = internalUserService.createUserForAuthentication(user);
 
-        String accessToken = jwtService.generateAccessToken(savedUser);
-
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(savedUser);
-
-        return ApiResponse.<AuthenticationResponse>builder()
-                .data(buildAuthenticationResponse(savedUser, accessToken, refreshToken.getToken()))
-                .message("User registered successfully.")
+        return ApiResponse.<RegistrationResponse>builder()
+                .data(new RegistrationResponse(savedUser.getEmailVerified(), AuthenticationMapper.toUserSummary(savedUser)))
+                .message("User registered successfully. Email verification pending")
                 .success(true)
                 .build();
     }
