@@ -10,6 +10,7 @@ import com.test.userauthservice.auth.mapper.AuthenticationMapper;
 import com.test.userauthservice.auth.security.CustomUserDetails;
 import com.test.userauthservice.auth.service.IAuthentication;
 import com.test.userauthservice.common.dto.ApiResponse;
+import com.test.userauthservice.common.exception.custom_exception.EmailNotVerifiedException;
 import com.test.userauthservice.common.exception.custom_exception.InvalidTokenException;
 import com.test.userauthservice.common.exception.custom_exception.PasswordMismatchException;
 import com.test.userauthservice.common.exception.custom_exception.ResourceNotFoundException;
@@ -80,14 +81,21 @@ public class AuthenticationServiceImpl implements IAuthentication {
                 ));
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Users user = customUserDetails != null ? customUserDetails.getUser() : null;
-        String accessToken = jwtService.generateAccessToken(user);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
-        AuthenticationResponse response = buildAuthenticationResponse(user, accessToken, refreshToken.getToken());
-        return ApiResponse.<AuthenticationResponse>builder()
-                .data(response)
-                .message("Login successful.")
-                .success(true)
-                .build();
+
+        if (user != null ) {
+            if (!user.getEmailVerified()) {
+                throw new EmailNotVerifiedException("Email not verified", "EMAIL_NOT_VERIFIED");
+            }
+            String accessToken = jwtService.generateAccessToken(user);
+            RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
+            AuthenticationResponse response = buildAuthenticationResponse(user, accessToken, refreshToken.getToken());
+            return ApiResponse.<AuthenticationResponse>builder()
+                    .data(response)
+                    .message("Login successful.")
+                    .success(true)
+                    .build();
+        }
+        throw new ResourceNotFoundException("User not found", "USER_NOT_FOUND");
     }
 
     private AuthenticationResponse buildAuthenticationResponse(Users savedUser, String accessToken, String refreshToken) {
