@@ -5,6 +5,7 @@ import lombok.Getter;
 @Getter
 public enum UserStatus {
 
+    PENDING_EMAIL_VERIFICATION("PENDING_EMAIL_VERIFICATION"),
     ACTIVE("ACTIVE"),
     INACTIVE("INACTIVE"),
     BLOCKED("BLOCKED");
