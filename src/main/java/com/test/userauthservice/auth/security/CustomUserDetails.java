@@ -44,8 +44,8 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return user.getStatus() == UserStatus.ACTIVE &&
-                user.getEmailVerified();
+        return  user.getStatus() == UserStatus.ACTIVE ||
+                user.getStatus() == UserStatus.PENDING_EMAIL_VERIFICATION;
     }
 
     @Override
