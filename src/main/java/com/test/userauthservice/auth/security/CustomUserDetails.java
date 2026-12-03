@@ -1,5 +1,6 @@
 package com.test.userauthservice.auth.security;
 
+import com.test.userauthservice.common.utils.ENUMS.UserStatus;
 import com.test.userauthservice.user.entity.Users;
 import lombok.Data;
 import org.springframework.security.core.GrantedAuthority;
@@ -36,5 +37,16 @@ public class CustomUserDetails implements UserDetails {
     @Override
     public String getUsername() {
         return user.getEmail();
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return user.getStatus() == UserStatus.ACTIVE &&
+                user.getEmailVerified();
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return user.getStatus() != UserStatus.BLOCKED;
     }
 }

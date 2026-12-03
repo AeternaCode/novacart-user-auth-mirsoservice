@@ -54,7 +54,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
 
             // 6. validate JWT
-            if(jwtServiceImpl.isAccessTokenValid(jwtToken)){
+            if(jwtServiceImpl.isAccessTokenValid(jwtToken)
+                    && userDetails.isEnabled()
+                    && userDetails.isAccountNonLocked()
+            ){
                 UsernamePasswordAuthenticationToken authenticationToken =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails,
