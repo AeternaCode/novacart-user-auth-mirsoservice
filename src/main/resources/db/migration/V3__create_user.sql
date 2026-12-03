@@ -5,7 +5,7 @@ CREATE TABLE users (
                        first_name VARCHAR(100),
                        last_name VARCHAR(100),
                        phone_number VARCHAR(20) UNIQUE,
-                       status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+                       status VARCHAR(50) NOT NULL DEFAULT 'PENDING_EMAIL_VERIFICATION',
                        role_id BIGINT NOT NULL,
                        email_verified BOOLEAN NOT NULL DEFAULT FALSE,
                        phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
