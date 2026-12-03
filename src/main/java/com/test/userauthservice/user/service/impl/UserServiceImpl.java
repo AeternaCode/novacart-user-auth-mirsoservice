@@ -104,6 +104,7 @@ public class UserServiceImpl implements IUsers {
         log.info("Soft Deleting user with id {}", userId);
         user.setDeletedAt(LocalDateTime.now());
         user.setStatus(UserStatus.INACTIVE);
+        user.setEmailVerified(false);
         usersRepo.save(user);
         return ApiResponse.<Long>builder()
                 .success(true)
