@@ -120,6 +120,15 @@ public class AuthenticationServiceImpl implements IAuthentication {
         // 1. Verify refresh token
         RefreshToken oldRefreshToken = refreshTokenService.verifyRefreshToken(request.refreshToken());
 
+        Users requestUser = oldRefreshToken.getUser();
+
+        if(requestUser.getEmailVerified() == null || !requestUser.getEmailVerified()){
+            throw new EmailNotVerifiedException("Email not verified", "EMAIL_NOT_VERIFIED");
+        }
+        if(requestUser.getStatus() == null || requestUser.getStatus() != UserStatus.ACTIVE){
+            throw new InvalidTokenException("User is not active", "USER_NOT_ACTIVE");
+        }
+
         // 2. Rotate refresh token
         RefreshToken newRefreshToken = refreshTokenService.rotateRefreshToken(oldRefreshToken);
 
