@@ -8,7 +8,7 @@ public interface IRefreshToken {
 
     RefreshToken verifyRefreshToken(String token);
 
-    void revokeRefreshToken(String token);
+    void revokeRefreshToken(RefreshToken token);
 
     RefreshToken rotateRefreshToken(RefreshToken oldRefreshToken);
 }

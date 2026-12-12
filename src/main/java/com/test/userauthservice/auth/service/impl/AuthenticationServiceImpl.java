@@ -118,9 +118,9 @@ public class AuthenticationServiceImpl implements IAuthentication {
         }
 
         // 1. Verify refresh token
-        RefreshToken oldRefreshToken = refreshTokenService.verifyRefreshToken(request.refreshToken());
+        RefreshToken oldRefreshTokenHashed = refreshTokenService.verifyRefreshToken(request.refreshToken());
 
-        Users requestUser = oldRefreshToken.getUser();
+        Users requestUser = oldRefreshTokenHashed.getUser();
 
         if(requestUser.getEmailVerified() == null || !requestUser.getEmailVerified()){
             throw new EmailNotVerifiedException("Email not verified", "EMAIL_NOT_VERIFIED");
@@ -130,7 +130,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
         }
 
         // 2. Rotate refresh token
-        RefreshToken newRefreshToken = refreshTokenService.rotateRefreshToken(oldRefreshToken);
+        RefreshToken newRefreshToken = refreshTokenService.rotateRefreshToken(oldRefreshTokenHashed);
 
         // 3. Get user
         Users user = newRefreshToken.getUser();
@@ -159,8 +159,10 @@ public class AuthenticationServiceImpl implements IAuthentication {
         if(!jwtService.isRefreshTokenValid(request.refreshToken())){
             throw new InvalidTokenException("Invalid refresh token","REFRESH_TOKEN_INVALID");
         }
+        // verify the Refresh Token is in DB
+        RefreshToken hashedRefreshToken = refreshTokenService.verifyRefreshToken(request.refreshToken());
         // revoke the refresh token
-        refreshTokenService.revokeRefreshToken(request.refreshToken());
+        refreshTokenService.revokeRefreshToken(hashedRefreshToken);
 
         return ApiResponse.<Void>builder()
                 .success(true)
