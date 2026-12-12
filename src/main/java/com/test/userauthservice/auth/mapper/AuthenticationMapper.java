@@ -2,7 +2,6 @@ package com.test.userauthservice.auth.mapper;
 
 import com.test.userauthservice.auth.dto.request.RegisterRequest;
 import com.test.userauthservice.auth.dto.response.UserSummaryResponse;
-import com.test.userauthservice.common.utils.ENUMS.UserStatus;
 import com.test.userauthservice.user.entity.Users;
 
 public class AuthenticationMapper {
@@ -24,7 +23,7 @@ public class AuthenticationMapper {
                 user.getLastName(),
                 user.getEmail(),
                 user.getPhoneNumber(),
-                UserStatus.ACTIVE
+                user.getStatus()
         );
     }
 }

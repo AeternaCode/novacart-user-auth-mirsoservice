@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Enumeration;
 
 @Component
 @RequiredArgsConstructor
@@ -54,7 +53,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
 
             // 6. validate JWT
-            if(jwtServiceImpl.isAccessTokenValid(jwtToken)){
+            if(jwtServiceImpl.isAccessTokenValid(jwtToken)
+                    && userDetails.isEnabled()
+                    && userDetails.isAccountNonLocked()
+            ){
                 UsernamePasswordAuthenticationToken authenticationToken =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails,
