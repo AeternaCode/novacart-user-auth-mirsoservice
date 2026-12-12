@@ -55,7 +55,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
         // We are doing this here because later we might introduce Google sign in  Their email is already verified If we use a mapper to set all
         // these then we have to change mapper accordingly But if the service decide we can just extract this method and call accordingly whether
         // it is a Google sign in email password or anything else
-        user.setStatus(UserStatus.ACTIVE);
+        user.setStatus(UserStatus.PENDING_EMAIL_VERIFICATION);
         user.setEmailVerified(false);
         user.setPhoneVerified(false);
         Roles role = roleRepository.findByName(RoleType.ROLE_USER)
@@ -119,6 +119,15 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
         // 1. Verify refresh token
         RefreshToken oldRefreshToken = refreshTokenService.verifyRefreshToken(request.refreshToken());
+
+        Users requestUser = oldRefreshToken.getUser();
+
+        if(requestUser.getEmailVerified() == null || !requestUser.getEmailVerified()){
+            throw new EmailNotVerifiedException("Email not verified", "EMAIL_NOT_VERIFIED");
+        }
+        if(requestUser.getStatus() == null || requestUser.getStatus() != UserStatus.ACTIVE){
+            throw new InvalidTokenException("User is not active", "USER_NOT_ACTIVE");
+        }
 
         // 2. Rotate refresh token
         RefreshToken newRefreshToken = refreshTokenService.rotateRefreshToken(oldRefreshToken);
