@@ -2,7 +2,7 @@ package com.test.userauthservice.auth.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Schema(description = "Authentication response returned after successful login or registration")
 public record AuthenticationResponse(
@@ -22,7 +22,7 @@ public record AuthenticationResponse(
         @Schema(
                 description = "Access token expiration time (UTC)"
         )
-        Instant accessTokenExpiresAt,
+        LocalDateTime accessTokenExpiresAt,
 
         @Schema(
                 description = "Authenticated user information"
