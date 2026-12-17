@@ -2,7 +2,6 @@ package com.test.userauthservice.auth.security;
 
 import com.test.userauthservice.common.utils.ENUMS.UserStatus;
 import com.test.userauthservice.user.entity.Users;
-import lombok.Data;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -11,14 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
-@Data
-public class CustomUserDetails implements UserDetails {
-
-    private final Users user;
-
-    public CustomUserDetails(Users user){
-        this.user = user;
-    }
+public record CustomUserDetails(Users user) implements UserDetails {
 
 
     @Override
@@ -42,7 +34,7 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return  user.getStatus() == UserStatus.ACTIVE ||
+        return user.getStatus() == UserStatus.ACTIVE ||
                 user.getStatus() == UserStatus.PENDING_EMAIL_VERIFICATION;
     }
 

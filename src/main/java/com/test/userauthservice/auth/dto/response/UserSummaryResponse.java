@@ -1,5 +1,6 @@
 package com.test.userauthservice.auth.dto.response;
 
+import com.test.userauthservice.common.utils.ENUMS.RoleType;
 import com.test.userauthservice.common.utils.ENUMS.UserStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -40,6 +41,12 @@ public record UserSummaryResponse(
                 description = "Current account status",
                 example = "ACTIVE"
         )
-        UserStatus status
+        UserStatus status,
+
+        @Schema(
+                description = "Current role assigned to the user",
+                example = "USER"
+        )
+        RoleType role
 ) {
 }
