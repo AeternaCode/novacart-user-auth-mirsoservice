@@ -95,7 +95,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
             AuthenticationResponse response = buildAuthenticationResponse(user, accessToken);
 
             int duration = (int)Duration.between(LocalDateTime.now(),refreshToken.getExpiresAt()).toSeconds();
-            servletResponse.addCookie(updateCookieHeader(duration));
+            servletResponse.addCookie(updateCookieHeader(refreshToken.getToken(),duration));
             return ApiResponse.<AuthenticationResponse>builder()
                     .data(response)
                     .message("Login successful.")
@@ -149,7 +149,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
                         accessToken
                 );
         int duration = (int)Duration.between(LocalDateTime.now(),newRefreshToken.getExpiresAt()).toSeconds();
-        servletResponse.addCookie(updateCookieHeader(duration));
+        servletResponse.addCookie(updateCookieHeader(newRefreshToken.getToken(),duration));
 
         return ApiResponse.<AuthenticationResponse>builder()
                 .success(true)
@@ -169,7 +169,7 @@ public class AuthenticationServiceImpl implements IAuthentication {
         RefreshToken hashedRefreshToken = refreshTokenService.verifyRefreshToken(refreshToken);
         // revoke the refresh token
         refreshTokenService.revokeRefreshToken(hashedRefreshToken);
-        servletResponse.addCookie(updateCookieHeader(0));
+        servletResponse.addCookie(updateCookieHeader("",0));
 
         return ApiResponse.<Void>builder()
                 .success(true)
@@ -177,12 +177,12 @@ public class AuthenticationServiceImpl implements IAuthentication {
                 .build();
     }
 
-    private Cookie updateCookieHeader(int duration) {
-        Cookie cookie = new Cookie("refreshToken","");
+    private Cookie updateCookieHeader(String token,int duration) {
+        Cookie cookie = new Cookie("refreshToken",token);
         cookie.setHttpOnly(true);
         cookie.setSecure(false); // TODO: make it true for production
         cookie.setPath("/api/v1/auth");
-        cookie.setMaxAge(0);
+        cookie.setMaxAge(duration);
         cookie.setAttribute("SameSite", "Lax");
         return cookie;
     }
