@@ -14,12 +14,6 @@ public record AuthenticationResponse(
         String accessToken,
 
         @Schema(
-                description = "Refresh token used to obtain a new access token",
-                example = "0d3b4f9d-7b82-4ef7-a4a3-3b6b6d5c9d8e"
-        )
-        String refreshToken,
-
-        @Schema(
                 description = "Authentication scheme",
                 example = "Bearer"
         )
@@ -29,11 +23,6 @@ public record AuthenticationResponse(
                 description = "Access token expiration time (UTC)"
         )
         Instant accessTokenExpiresAt,
-
-        @Schema(
-                description = "Refresh token expiration time (UTC)"
-        )
-        Instant refreshTokenExpiresAt,
 
         @Schema(
                 description = "Authenticated user information"

@@ -1,7 +1,6 @@
 package com.test.userauthservice.auth.service.impl;
 
 import com.test.userauthservice.auth.dto.request.LoginRequest;
-import com.test.userauthservice.auth.dto.request.RefreshTokenRequest;
 import com.test.userauthservice.auth.dto.request.RegisterRequest;
 import com.test.userauthservice.auth.dto.response.AuthenticationResponse;
 import com.test.userauthservice.auth.dto.response.RegistrationResponse;
@@ -20,6 +19,8 @@ import com.test.userauthservice.common.utils.ENUMS.RoleType;
 import com.test.userauthservice.common.utils.ENUMS.UserStatus;
 import com.test.userauthservice.common.entity.Roles;
 import com.test.userauthservice.user.entity.Users;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,6 +29,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
 
 
 @Service
@@ -73,14 +78,14 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
     @Override
     @Transactional
-    public ApiResponse<AuthenticationResponse> login(LoginRequest loginRequest) {
+    public ApiResponse<AuthenticationResponse> login(LoginRequest loginRequest, HttpServletResponse servletResponse) {
         Authentication authentication =  authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         loginRequest.email(),
                         loginRequest.password()
                 ));
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Users user = customUserDetails != null ? customUserDetails.getUser() : null;
+        Users user = customUserDetails != null ? customUserDetails.user() : null;
 
         if (user != null ) {
             if (!user.getEmailVerified()) {
@@ -88,7 +93,10 @@ public class AuthenticationServiceImpl implements IAuthentication {
             }
             String accessToken = jwtService.generateAccessToken(user);
             RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
-            AuthenticationResponse response = buildAuthenticationResponse(user, accessToken, refreshToken.getToken());
+            AuthenticationResponse response = buildAuthenticationResponse(user, accessToken);
+
+            int duration = (int)Duration.between(LocalDateTime.now(),refreshToken.getExpiresAt()).toSeconds();
+            servletResponse.addCookie(updateCookieHeader(duration));
             return ApiResponse.<AuthenticationResponse>builder()
                     .data(response)
                     .message("Login successful.")
@@ -98,27 +106,25 @@ public class AuthenticationServiceImpl implements IAuthentication {
         throw new ResourceNotFoundException("User not found", "USER_NOT_FOUND");
     }
 
-    private AuthenticationResponse buildAuthenticationResponse(Users savedUser, String accessToken, String refreshToken) {
+    private AuthenticationResponse buildAuthenticationResponse(Users savedUser, String accessToken) {
         return new AuthenticationResponse(
                 accessToken,
-                refreshToken,
                 TOKEN_TYPE,
                 jwtService.getTokenExpiry(accessToken),
-                jwtService.getTokenExpiry(refreshToken),
                 AuthenticationMapper.toUserSummary(savedUser)
         );
     }
 
     @Override
     @Transactional
-    public ApiResponse<AuthenticationResponse> refreshToken(RefreshTokenRequest request) {
+    public ApiResponse<AuthenticationResponse> refreshToken(String refreshToken, HttpServletResponse servletResponse) {
         // 0. Verify token signature
-        if(!jwtService.isRefreshTokenValid(request.refreshToken())){
+        if(!jwtService.isRefreshTokenValid(refreshToken)){
             throw new InvalidTokenException("Invalid refresh token","REFRESH_TOKEN_INVALID");
         }
 
         // 1. Verify refresh token
-        RefreshToken oldRefreshTokenHashed = refreshTokenService.verifyRefreshToken(request.refreshToken());
+        RefreshToken oldRefreshTokenHashed = refreshTokenService.verifyRefreshToken(refreshToken);
 
         Users requestUser = oldRefreshTokenHashed.getUser();
 
@@ -141,9 +147,10 @@ public class AuthenticationServiceImpl implements IAuthentication {
         // 5. Build response
         AuthenticationResponse response = buildAuthenticationResponse(
                         user,
-                        accessToken,
-                        newRefreshToken.getToken()
+                        accessToken
                 );
+        int duration = (int)Duration.between(LocalDateTime.now(),newRefreshToken.getExpiresAt()).toSeconds();
+        servletResponse.addCookie(updateCookieHeader(duration));
 
         return ApiResponse.<AuthenticationResponse>builder()
                 .success(true)
@@ -154,19 +161,31 @@ public class AuthenticationServiceImpl implements IAuthentication {
 
     @Override
     @Transactional
-    public ApiResponse<Void> logout(RefreshTokenRequest request) {
+    public ApiResponse<Void> logout(String refreshToken,  HttpServletResponse servletResponse) {
         // 1. Verify refresh token
-        if(!jwtService.isRefreshTokenValid(request.refreshToken())){
+        if(!jwtService.isRefreshTokenValid(refreshToken)){
             throw new InvalidTokenException("Invalid refresh token","REFRESH_TOKEN_INVALID");
         }
         // verify the Refresh Token is in DB
-        RefreshToken hashedRefreshToken = refreshTokenService.verifyRefreshToken(request.refreshToken());
+        RefreshToken hashedRefreshToken = refreshTokenService.verifyRefreshToken(refreshToken);
         // revoke the refresh token
         refreshTokenService.revokeRefreshToken(hashedRefreshToken);
+        servletResponse.addCookie(updateCookieHeader(0));
 
         return ApiResponse.<Void>builder()
                 .success(true)
                 .message("Logged out successfully.")
                 .build();
     }
+
+    private Cookie updateCookieHeader(int duration) {
+        Cookie cookie = new Cookie("refreshToken","");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false); // TODO: make it true for production
+        cookie.setPath("/api/v1/auth");
+        cookie.setMaxAge(0);
+        cookie.setAttribute("SameSite", "Lax");
+        return cookie;
+    }
+
 }
