@@ -23,7 +23,8 @@ public class AuthenticationMapper {
                 user.getLastName(),
                 user.getEmail(),
                 user.getPhoneNumber(),
-                user.getStatus()
+                user.getStatus(),
+                user.getRole().getName()
         );
     }
 }

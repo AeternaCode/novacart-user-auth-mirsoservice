@@ -10,11 +10,11 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -106,8 +106,12 @@ public class JwtServiceImpl implements IJwt {
                 .before(new Date());
     }
     @Override
-    public Instant getTokenExpiry(String token) {
-        return extractClaim(token, Claims::getExpiration).toInstant();
+    public LocalDateTime getTokenExpiry(String token) {
+        Date expiry = extractClaim(token, Claims::getExpiration);
+
+        return expiry.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDateTime();
     }
 
 }

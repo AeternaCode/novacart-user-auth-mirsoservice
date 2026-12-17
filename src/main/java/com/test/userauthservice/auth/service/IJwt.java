@@ -2,9 +2,7 @@ package com.test.userauthservice.auth.service;
 
 import com.test.userauthservice.common.utils.ENUMS.TokenType;
 import com.test.userauthservice.user.entity.Users;
-import org.springframework.security.core.userdetails.UserDetails;
-
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 public interface IJwt {
     String generateAccessToken(Users user);
@@ -19,5 +17,5 @@ public interface IJwt {
 
     TokenType extractTokenType(String token);
 
-    Instant getTokenExpiry(String token);
+    LocalDateTime getTokenExpiry(String token);
 }

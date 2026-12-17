@@ -35,4 +35,7 @@ public class RefreshToken extends AuditableEntity {
     @Builder.Default
     private boolean revoked = false;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
 }
