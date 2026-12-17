@@ -22,7 +22,7 @@ public class SecurityUtils {
         log.debug("Authentication object is {}", authentication);
         CustomUserDetails customUserDetails = authentication !=null ?(CustomUserDetails) authentication.getPrincipal() : null;
         log.debug("CustomUserDetails object is {}", customUserDetails);
-        return customUserDetails != null ? customUserDetails.getUser() : null;
+        return customUserDetails != null ? customUserDetails.user() : null;
     }
 
     public String hash(String token) {
