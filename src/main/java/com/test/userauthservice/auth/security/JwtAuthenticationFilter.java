@@ -14,6 +14,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
+import org.springframework.security.authentication.BadCredentialsException;
 
 import java.io.IOException;
 
@@ -24,6 +27,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtServiceImpl jwtServiceImpl;
     private final CustomUserDetailsService customUserDetailsService;
+    private final CustomAuthenticationEntryPoint authenticationEntryPoint;
 
     @Override
     protected void doFilterInternal(
@@ -46,30 +50,40 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String jwtToken =  authHeader.substring(7);
 
         // 4. Extract Email
-        String email = jwtServiceImpl.extractUsername(jwtToken);
+        try {
+            String email = jwtServiceImpl.extractUsername(jwtToken);
 
-        // 5. Authenticate only if not already authenticated
-        if(email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+            // 5. Authenticate only if not already authenticated
+            if(email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
 
-            // 6. validate JWT
-            if(jwtServiceImpl.isAccessTokenValid(jwtToken)
-                    && userDetails.isEnabled()
-                    && userDetails.isAccountNonLocked()
-            ){
-                UsernamePasswordAuthenticationToken authenticationToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
-                        );
-                authenticationToken.setDetails( new WebAuthenticationDetailsSource().buildDetails(request));
+                // 6. validate JWT
+                if(jwtServiceImpl.isAccessTokenValid(jwtToken)
+                        && userDetails.isEnabled()
+                        && userDetails.isAccountNonLocked()
+                ){
+                    UsernamePasswordAuthenticationToken authenticationToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails,
+                                    null,
+                                    userDetails.getAuthorities()
+                            );
+                    authenticationToken.setDetails( new WebAuthenticationDetailsSource().buildDetails(request));
 
-                // 7. Store authenticated user
-                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-                log.info("Authentication Success");
+                    // 7. Store authenticated user
+                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                    log.info("Authentication Success");
+                }
+                log.info("Security Context : " + SecurityContextHolder.getContext().getAuthentication());
             }
-            log.info("Security Context : " + SecurityContextHolder.getContext().getAuthentication());
+        } catch (ExpiredJwtException ex) {
+            SecurityContextHolder.clearContext();
+            authenticationEntryPoint.commence(request, response, new BadCredentialsException("Access token has expired.", ex));
+            return;
+        } catch (JwtException | IllegalArgumentException ex) {
+            SecurityContextHolder.clearContext();
+            authenticationEntryPoint.commence(request, response, new BadCredentialsException("Invalid access token.", ex));
+            return;
         }
         // 8. Continue request
         filterChain.doFilter(request, response);
