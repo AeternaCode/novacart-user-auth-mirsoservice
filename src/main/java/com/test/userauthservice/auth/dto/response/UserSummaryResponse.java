@@ -44,6 +44,12 @@ public record UserSummaryResponse(
         UserStatus status,
 
         @Schema(
+                description = "Profile Image URL",
+                example = "https://example.com/profile.jpg"
+        )
+        String profileImageUrl,
+
+        @Schema(
                 description = "Current role assigned to the user",
                 example = "USER"
         )

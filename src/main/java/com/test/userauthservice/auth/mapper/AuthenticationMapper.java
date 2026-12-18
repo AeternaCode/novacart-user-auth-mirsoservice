@@ -24,6 +24,7 @@ public class AuthenticationMapper {
                 user.getEmail(),
                 user.getPhoneNumber(),
                 user.getStatus(),
+                user.getProfileImageUrl(),
                 user.getRole().getName()
         );
     }
