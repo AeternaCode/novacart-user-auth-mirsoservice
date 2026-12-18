@@ -4,6 +4,7 @@ import com.test.userauthservice.common.exception.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
@@ -25,7 +26,7 @@ public class CustomAuthenticationEntryPoint
     public void commence(
             HttpServletRequest request,
             HttpServletResponse response,
-            AuthenticationException authException
+            @NonNull AuthenticationException authException
     ) throws IOException {
 
         ErrorResponse error = ErrorResponse.builder()

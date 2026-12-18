@@ -1,6 +1,5 @@
 package com.test.userauthservice.common.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.test.userauthservice.auth.security.CustomAuthenticationEntryPoint;
 import com.test.userauthservice.auth.security.CustomUserDetailsService;
 import com.test.userauthservice.auth.security.JwtAuthenticationFilter;
@@ -24,7 +23,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import tools.jackson.databind.util.ClassUtil;
 
 import java.util.List;
 
